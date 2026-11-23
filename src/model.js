@@ -25,7 +25,7 @@ class Session {
  reset(p){this.p=p;this.score=0;this.errors=0;this.lives=p.game.lives;this.done=Object.create(null);this.drafts=Object.create(null);this.feedback=Object.create(null);this.initial=Object.create(null);this.choiceOrder=Object.create(null);this.result=null;}
  get total(){return active(this.p).length;}
  answer(t){if(!(t.id in this.drafts)){const m=mode(t);this.initial[t.id]=m==='order'?shuffled(t.options.map(o=>o.id),true):m==='text'?'':[];this.drafts[t.id]=clone(this.initial[t.id]);}return this.drafts[t.id];}
- set(t,value){if(this.done[t.id]||this.result)return;this.drafts[t.id]=value;const f=this.feedback[t.id];if(f&&!f.correct&&this.p.game.retry&&JSON.stringify(value)!==f.fingerprint)delete this.feedback[t.id];}
+ set(t,value){if(t.id in this.done||this.result)return;this.drafts[t.id]=value;const f=this.feedback[t.id];if(f&&!f.correct&&this.p.game.retry&&JSON.stringify(value)!==f.fingerprint)delete this.feedback[t.id];}
  clear(t){this.answer(t);this.set(t,clone(this.initial[t.id]));}
  submit(t){if(this.result||this.done[t.id]||this.feedback[t.id])return {ignored:true};const a=this.answer(t);if(mode(t)==='text'?!a.trim():a.length===0)return {empty:true};const correct=check({...t,locale:this.p.language.locale},a);if(correct){this.score++;this.done[t.id]=true;}else{this.errors++;if(!this.p.game.unlimited)this.lives--;if(!this.p.game.retry)this.done[t.id]=false;}this.feedback[t.id]={correct,fingerprint:JSON.stringify(a)};if(!this.p.game.unlimited&&this.lives<=0)this.result='lose';else if(Object.keys(this.done).length===this.total)this.result='win';return {correct,result:this.result};}
 }
