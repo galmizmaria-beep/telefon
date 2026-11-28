@@ -4,3 +4,31 @@ test('single language changes keyboard and locale of current and future answers'
 test('result/phone GIFs survive ZIP and active export',async()=>{const p=PhoneModel.demo();p.assets.gif={name:'animated.gif',type:'image/gif',data:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};p.heroes[0].avatar='gif';p.screens.winImage='gif';p.screens.loseImage='gif';p.design.screenBackground='gif';assert.deepEqual(PhoneModel.validate(p),[]);PhoneModel.assertSchema(p);const q=await PhoneArchive.load(await PhoneArchive.save(p).arrayBuffer());assert.deepEqual(q,p);assert.ok(PhoneModel.exportCopy(p).assets.gif);});
 test('LaTeX renders fractions roots systems and escapes non-math HTML',()=>{const html=PhoneMath.render(String.raw`<img onerror=alert(1)> $\frac{a}{b}$ $$\begin{cases}x+y=5\\x-y=1\end{cases}$$ $\sqrt[3]{x}$`);assert.match(html,/<mfrac>/);assert.match(html,/<mtable/);assert.match(html,/<mroot>/);assert.ok(!html.includes('<img'));assert.ok(!html.includes('pg-math-error'));const unsafe=PhoneMath.render(String.raw`$\href{javascript:alert(1)}{X}$`);assert.ok(!unsafe.includes('href="javascript:'));});
 test('compressed Genially code preserves the exact project and reduces size',async()=>{const p=PhoneModel.demo(),raw=await PhoneEmbed.encode(p,false),zip=await PhoneEmbed.encode(p,true);assert.ok(zip.length<raw.length);assert.deepEqual(await PhoneEmbed.decode('#'+zip),PhoneModel.exportCopy(p));assert.deepEqual(await PhoneEmbed.decode(raw),PhoneModel.exportCopy(p));await assert.rejects(()=>PhoneEmbed.decode('pg2z.broken'));await assert.rejects(()=>PhoneEmbed.decode('javascript:alert(1)'));});
+
+test('older projects receive result sizes and hangup colors without mutating the original',()=>{
+ const p=PhoneModel.demo();
+ delete p.design.hangupColor;delete p.design.hangupTextColor;
+ for(const k of ['win','complete','lose'])delete p.screens[k+'Size'];
+ const q=PhoneModel.assertSchema(p);
+ assert.equal(q.design.hangupColor,'#fae6e5');
+ assert.equal(q.design.hangupTextColor,'#8b272c');
+ for(const k of ['win','complete','lose'])assert.equal(q.screens[k+'Size'],30);
+ assert.equal(p.design.hangupColor,undefined);
+ assert.equal(p.screens.winSize,undefined);
+});
+test('custom result sizes and hangup colors persist through project archives and reject invalid values',async()=>{
+ const p=PhoneModel.demo();
+ Object.assign(p.screens,{winSize:12,completeSize:42,loseSize:60});
+ Object.assign(p.design,{hangupColor:'#123456',hangupTextColor:'#fedcba'});
+ const q=await PhoneArchive.load(await PhoneArchive.save(p).arrayBuffer());
+ assert.deepEqual(q,p);
+ assert.equal(PhoneModel.exportCopy(q).screens.completeSize,42);
+ for(const value of [11,61,'30',null]){
+  const invalid=PhoneModel.clone(p);invalid.screens.winSize=value;
+  assert.throws(()=>PhoneModel.assertSchema(invalid));
+ }
+ for(const key of ['hangupColor','hangupTextColor']){
+  const invalid=PhoneModel.clone(p);invalid.design[key]='red;display:none';
+  assert.throws(()=>PhoneModel.assertSchema(invalid));
+ }
+});
