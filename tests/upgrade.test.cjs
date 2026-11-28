@@ -33,3 +33,10 @@ test('custom result sizes and hangup colors persist through project archives and
   assert.throws(()=>PhoneModel.assertSchema(invalid));
  }
 });
+
+test('standalone export bundle uses the same player and styles as the editor',()=>{
+ const fs=require('node:fs');require('../src/export-sources.js');
+ for(const [key,file] of [['model','model.js'],['game','game.js'],['css','game.css']]){
+  assert.equal(PhoneExportSources[key],fs.readFileSync('src/'+file,'utf8'),'Rebuild export sources: '+file);
+ }
+});
