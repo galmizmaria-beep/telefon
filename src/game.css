@@ -20,3 +20,6 @@
 @keyframes pg-avatar-pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
 
 .pg-center[data-key^="result-"] h1{font-size:var(--result-size,30px);white-space:pre-wrap}
+
+.pg-stage .pg-nav button.pg-hangup-arrow{background:transparent;color:inherit}
+.pg-stage .pg-nav button.pg-hangup-arrow:not(:disabled):hover{background:var(--hangup-arrow-hover,var(--hover))!important;color:#fff}

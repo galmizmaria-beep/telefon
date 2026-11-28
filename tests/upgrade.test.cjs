@@ -7,11 +7,12 @@ test('compressed Genially code preserves the exact project and reduces size',asy
 
 test('older projects receive result sizes and hangup colors without mutating the original',()=>{
  const p=PhoneModel.demo();
- delete p.design.hangupColor;delete p.design.hangupTextColor;
+ delete p.design.hangupColor;delete p.design.hangupTextColor;delete p.design.hangupArrowHover;p.design.hover='#123abc';
  for(const k of ['win','complete','lose'])delete p.screens[k+'Size'];
  const q=PhoneModel.assertSchema(p);
  assert.equal(q.design.hangupColor,'#fae6e5');
  assert.equal(q.design.hangupTextColor,'#8b272c');
+ assert.equal(q.design.hangupArrowHover,'#123abc');
  for(const k of ['win','complete','lose'])assert.equal(q.screens[k+'Size'],30);
  assert.equal(p.design.hangupColor,undefined);
  assert.equal(p.screens.winSize,undefined);
@@ -19,7 +20,7 @@ test('older projects receive result sizes and hangup colors without mutating the
 test('custom result sizes and hangup colors persist through project archives and reject invalid values',async()=>{
  const p=PhoneModel.demo();
  Object.assign(p.screens,{winSize:12,completeSize:42,loseSize:60});
- Object.assign(p.design,{hangupColor:'#123456',hangupTextColor:'#fedcba'});
+ Object.assign(p.design,{hangupColor:'#123456',hangupTextColor:'#fedcba',hangupArrowHover:'#abcdef'});
  const q=await PhoneArchive.load(await PhoneArchive.save(p).arrayBuffer());
  assert.deepEqual(q,p);
  assert.equal(PhoneModel.exportCopy(q).screens.completeSize,42);
@@ -27,7 +28,7 @@ test('custom result sizes and hangup colors persist through project archives and
   const invalid=PhoneModel.clone(p);invalid.screens.winSize=value;
   assert.throws(()=>PhoneModel.assertSchema(invalid));
  }
- for(const key of ['hangupColor','hangupTextColor']){
+ for(const key of ['hangupColor','hangupTextColor','hangupArrowHover']){
   const invalid=PhoneModel.clone(p);invalid.design[key]='red;display:none';
   assert.throws(()=>PhoneModel.assertSchema(invalid));
  }
